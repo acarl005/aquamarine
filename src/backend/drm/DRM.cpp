@@ -606,7 +606,10 @@ void Aquamarine::CDRMBackend::restoreAfterVT() {
     // are still queued in the fd buffer and will fire handlePF() after
     // restore, but isPageFlipPending is already false so the = false
     // assignment is a harmless no-op.
+    std::vector<CWeakPointer<CDRMOutput>> existingOutputs;
     for (auto const& c : connectors) {
+        if (c->output)
+            existingOutputs.emplace_back(c->output);
         if (c->sched.frameInFlight() || c->sched.frameRunning()) {
             backend->log(AQ_LOG_DEBUG, std::format("drm: Clearing stale page-flip state for {}", c->szName));
             c->invalidateFrame();
@@ -621,6 +624,11 @@ void Aquamarine::CDRMBackend::restoreAfterVT() {
 
     for (auto const& c : connectors) {
         if (!c->crtc || !c->output)
+            continue;
+
+        // Outputs newly created during recheckOutputs() were just connected in an
+        // active session and already went through newOutput + scheduleFrame.
+        if (std::ranges::none_of(existingOutputs, [&c](const auto& o) { return o == c->output; }))
             continue;
 
         auto&                   STATE = c->output->state->state();
@@ -1200,6 +1208,12 @@ void Aquamarine::CDRMBackend::markRedundantTiles() {
 }
 
 void Aquamarine::CDRMBackend::recheckOutputs() {
+    if (!backend || !backend->session || !backend->session->active) {
+        if (backend)
+            backend->log(AQ_LOG_DEBUG, "drm: Session inactive, deferring recheckOutputs until session becomes active");
+        return;
+    }
+
     scanConnectors();
     markRedundantTiles();
 
