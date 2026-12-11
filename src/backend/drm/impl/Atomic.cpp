@@ -162,8 +162,8 @@ void Aquamarine::CDRMAtomicRequest::planeProps(Hyprutils::Memory::CSharedPointer
     // src_ are 16.16 fixed point (lol)
     add(plane->id, plane->props.values.src_x, 0);
     add(plane->id, plane->props.values.src_y, 0);
-    add(plane->id, plane->props.values.src_w, sc<uint64_t>(BUF->size.x) << 16);
-    add(plane->id, plane->props.values.src_h, sc<uint64_t>(BUF->size.y) << 16);
+    add(plane->id, plane->props.values.src_w, sc<uint64_t>(BUF->size.x) << 16U);
+    add(plane->id, plane->props.values.src_h, sc<uint64_t>(BUF->size.y) << 16U);
     add(plane->id, plane->props.values.crtc_w, sc<uint32_t>(BUF->size.x));
     add(plane->id, plane->props.values.crtc_h, sc<uint32_t>(BUF->size.y));
     add(plane->id, plane->props.values.fb_id, fb->id);
